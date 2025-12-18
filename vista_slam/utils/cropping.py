@@ -64,8 +64,8 @@ def rescale_image_depthmap(image, depthmap, camera_intrinsics, output_resolution
         assert tuple(depthmap.shape[:2]) == image.size[::-1]
     assert output_resolution.shape == (2,)
     # define output resolution
-    scale_final = max(output_resolution / image.size) + 1e-8
-    output_resolution = np.floor(input_resolution * scale_final).astype(int)
+    scale_final = max(output_resolution / input_resolution) + 1e-8
+    output_resolution = tuple(np.floor(input_resolution * scale_final).astype(int))
 
     # first rescale the image so that it contains the crop
     image = image.resize(output_resolution, resample=lanczos)

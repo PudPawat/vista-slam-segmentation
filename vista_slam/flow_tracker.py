@@ -14,7 +14,9 @@ class FlowTracker:
 
     def initialize_keyframe(self, image):
         self.last_kf = image
-        self.kf_gray = image
+        # Ensure kf_gray is a proper numpy array for OpenCV
+        import numpy as np
+        self.kf_gray = np.asarray(image, dtype=np.uint8)
         self.kf_pts = cv2.goodFeaturesToTrack(
             self.kf_gray,
             maxCorners=1000,
@@ -29,7 +31,9 @@ class FlowTracker:
             self.initialize_keyframe(image)
             return True
 
-        curr_gray = image
+        # Ensure curr_gray is a proper numpy array for OpenCV
+        import numpy as np
+        curr_gray = np.asarray(image, dtype=np.uint8)
 
         # Track keyframe points into current frame
         next_pts, status, _ = cv2.calcOpticalFlowPyrLK(
@@ -51,7 +55,8 @@ class FlowTracker:
         mean_disparity = np.mean(displacement)
 
         if visualize:
-            vis = image.copy()
+            import numpy as np
+            vis = np.asarray(image, dtype=np.uint8).copy()
             for p1, p2 in zip(good_kf, good_next):
                 p1 = tuple(p1.ravel().astype(int))
                 p2 = tuple(p2.ravel().astype(int))

@@ -10,3 +10,5 @@ rerun-sdk==0.24.1
 pypose
 munch
 pykdtree
+# YOLO Segmentation (for object segmentation)
+ultralytics>=8.0.0

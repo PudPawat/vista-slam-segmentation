@@ -24,8 +24,11 @@ class OnlineSLAM:
                  loop_dist_min:int=40, loop_nms:int=40,
                  loop_cand_thresh_neighbor:int=5,
                  conf_thres:float=4.2, rel_pose_thres:float=0.75, 
-                 flow_thres:float=5.0, pgo_every:int=500, live_mode:bool=False):
-        self.device = torch.device("cuda")
+                 flow_thres:float=5.0, pgo_every:int=500, live_mode:bool=False,
+                 device:str=None):
+        if device is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.device = torch.device(device)
         self.verbose = verbose
         self.max_view_num = max_view_num
         self.neighbor_edge_num = neighbor_edge_num  # node i connect to all [i-neighbor_edge_num, i+neighbor_edge_num]
@@ -376,21 +379,24 @@ class OnlineSLAM:
         if save_intrinsics:
             np.save(f"{output_folder}/intrinsics.npy", intrinsics.cpu().numpy())
         if save_ply:
-            import open3d as o3d
-            scaled_depths = depths * scales.unsqueeze(-1)
-            local_points = compute_local_pointclouds(scaled_depths, intrinsics)
-            N,H,W, _ = local_points.shape
-            local_points_flat = local_points.view(N, -1, 3)
-            ones = torch.ones(N, local_points_flat.shape[1], 1, device=local_points.device)
-            points_hom = torch.cat([local_points_flat, ones], dim=-1)  # (N, H*W, 4)
-            world_points_hom = torch.bmm(points_hom.float(), poses.transpose(1, 2).float())  # (N, H*W, 4)
-            world_points = world_points_hom[..., :3].view(N, H, W, 3)
-            points = world_points[masks].cpu().numpy()
-            colors = images[masks].cpu().numpy()
-            pcd = o3d.geometry.PointCloud()
-            pcd.points = o3d.utility.Vector3dVector(points)
-            pcd.colors = o3d.utility.Vector3dVector(colors)
-            o3d.io.write_point_cloud(f"{output_folder}/pointcloud.ply", pcd)
+            try:
+                import open3d as o3d
+                scaled_depths = depths * scales.unsqueeze(-1)
+                local_points = compute_local_pointclouds(scaled_depths, intrinsics)
+                N,H,W, _ = local_points.shape
+                local_points_flat = local_points.view(N, -1, 3)
+                ones = torch.ones(N, local_points_flat.shape[1], 1, device=local_points.device)
+                points_hom = torch.cat([local_points_flat, ones], dim=-1)  # (N, H*W, 4)
+                world_points_hom = torch.bmm(points_hom.float(), poses.transpose(1, 2).float())  # (N, H*W, 4)
+                world_points = world_points_hom[..., :3].view(N, H, W, 3)
+                points = world_points[masks].cpu().numpy()
+                colors = images[masks].cpu().numpy()
+                pcd = o3d.geometry.PointCloud()
+                pcd.points = o3d.utility.Vector3dVector(points)
+                pcd.colors = o3d.utility.Vector3dVector(colors)
+                o3d.io.write_point_cloud(f"{output_folder}/pointcloud.ply", pcd)
+            except Exception as e:
+                print_msg(f"Warning: Could not save PLY file due to open3d error: {e}", color=FontColor.WARNING)
         
         if gt_poses is not None:
             gt_poses = np.array(gt_poses).astype(np.float32)

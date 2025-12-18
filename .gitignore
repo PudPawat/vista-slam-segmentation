@@ -36,6 +36,52 @@ share/python-wheels/
 *.egg
 MANIFEST
 
+# Large dataset directories (ignore everything recursively)
+datasets/
+media/
+pretrains/
+
+# Heavy files - SLAM outputs and models
+*.ply
+*.mp4
+*.pth
+*.pt
+*.pkl
+*.h5
+*.hdf5
+
+# SLAM output directories
+output/
+output_*/
+video/
+videos/
+
+# SLAM data files (can be very large)
+*.npy
+*.npz
+*.rrd
+
+# YOLO model files (downloaded automatically)
+yolov8*.pt
+yolov8*.onnx
+yolov8*.engine
+
+# SAM2 model files
+sam2*.pt
+sam2*.pth
+
+# Pretrained models
+pretrains/
+*.weights
+*.ckpt
+*.safetensors
+
+# Test outputs
+test_output/
+test_results/
+output_yolo/
+output_sam2*/
+output_test*/
 # PyInstaller
 #  Usually these files are written by a python script from a template
 #  before PyInstaller builds the exe, so as to inject date/other infos into it.
@@ -137,10 +183,46 @@ dmypy.json
 # Pyre type checker
 .pyre/
 
+# Vocabulary files
 ORBvoc.txt
-frontend_sta_weights.pth
+*.dbow3
 
+# Workspace files
 *.code-workspace
+*.swp
+*.swo
+*~
 
-pretrains
-output
+# IDE files
+.vscode/
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# Note: datasets/ is completely ignored above
+# If you need to track specific dataset files, uncomment and modify:
+# !datasets/specific_file.txt
+
+# Note: The following heavy files are automatically ignored:
+# - YOLO models: yolov8*.pt (6MB-136MB each)
+# - SLAM outputs: *.npy, *.npz files (can be 100MB+ each)
+# - Rerun recordings: *.rrd files (can be 50MB+ each)
+# - Point clouds: *.ply files
+# - Videos: *.mp4 files
+# - All output directories: output/, output_*/
+# - Pretrained models: pretrains/
+# - Test outputs: output_yolo/, output_sam2*/

@@ -136,6 +136,9 @@ except ImportError as e:
             
         def apply_rope1d(self, tokens, pos1d, cos, sin):
             assert pos1d.ndim==2
+            # Clamp positions to valid range to avoid index out of bounds
+            max_pos = cos.shape[0] - 1
+            pos1d = torch.clamp(pos1d, 0, max_pos)
             cos = torch.nn.functional.embedding(pos1d, cos)[:, None, :, :]
             sin = torch.nn.functional.embedding(pos1d, sin)[:, None, :, :]
             return (tokens * cos) + (self.rotate_half(tokens) * sin)
@@ -151,7 +154,22 @@ except ImportError as e:
             assert tokens.size(3)%2==0, "number of dimensions should be a multiple of two"
             D = tokens.size(3) // 2
             assert positions.ndim==3 and positions.shape[-1] == 2 # Batch, Seq, 2
-            cos, sin = self.get_cos_sin(D, int(positions.max())+1, tokens.device, tokens.dtype)
+            # Get max position for both y and x dimensions, ensure seq_len is large enough
+            # Use a safe method to get max that works even if CUDA has errors
+            try:
+                if positions.numel() > 0:
+                    # Move to CPU to avoid CUDA error state issues
+                    positions_cpu = positions.cpu()
+                    max_pos_y = int(positions_cpu[:,:,0].max().item())
+                    max_pos_x = int(positions_cpu[:,:,1].max().item())
+                    max_pos = max(max_pos_y, max_pos_x)
+                else:
+                    max_pos = 0
+            except:
+                # Fallback: use a reasonable default based on typical image sizes
+                max_pos = 224  # Default to 224 for 224x224 images
+            seq_len = max(max_pos + 1, 225)  # Ensure minimum size
+            cos, sin = self.get_cos_sin(D, seq_len, tokens.device, tokens.dtype)
             # split features into two along the feature dimension, and apply rope1d on each half
             y, x = tokens.chunk(2, dim=-1)
             y = self.apply_rope1d(y, positions[:,:,0], cos, sin)
