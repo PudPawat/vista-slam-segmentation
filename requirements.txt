@@ -12,3 +12,5 @@ munch
 pykdtree
 # YOLO Segmentation (for object segmentation)
 ultralytics>=8.0.0
+# For attribute extraction (optional, install separately if needed)
+# git+https://github.com/openai/CLIP.git
